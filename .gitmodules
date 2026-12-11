@@ -1,0 +1,3 @@
+[submodule "esoui"]
+	path = env/reference/esoui
+	url = https://github.com/esoui/esoui

@@ -1,0 +1,9 @@
+## Title: Game Entry Example
+## Author: YourAuthorName
+## Version: 0.1.0
+## APIVersion: 101051 101052
+## Description: Worked example: the game's own code asks for guild history, with no screen open.
+## OptionalDependsOn: LibConsoleLogger
+
+GameEntry.lua
+GuildHistoryExample.lua

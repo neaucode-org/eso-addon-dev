@@ -1,0 +1,486 @@
+-- ErrorCatcherTypes.lua: central type definitions
+
+---@class ErrorCatcherFrame One frame of a stack trace
+---@field source string Path as the trace prints it; "[C]" for a C function
+---@field file string Last path segment of source
+---@field line number|nil
+---@field fn string Function name as the trace prints it; "anonymous" when it has none
+---@field addon string|nil Add-on folder the source lies in; nil for the game's own files
+
+---@class ErrorCatcherHookRecord One ZO_PreHook / ZO_PostHook (or Handler variant) call made by an add-on
+---@field addon string
+---@field kind string "ZO_PreHook" | "ZO_PostHook" | "ZO_PreHookHandler" | "ZO_PostHookHandler"
+---@field target table|nil The table hooked, kept until it is named; nil once named
+---@field targetName string|nil
+---@field fnName string
+
+---@class ErrorCatcherScan
+---@field running boolean
+---@field done boolean
+---@field force boolean List everything even when nothing changed since the last UI load
+---@field globalsRead boolean The pass over the globals reached its end
+---@field functions string[] Untrusted global game functions
+---@field members string[] Untrusted function members of game tables ("TABLE.Member")
+---@field tableNames string[] Tables still to read
+---@field tables table[] Parallel to tableNames
+---@field next number Index of the next table to read
+---@field poolAtStart number|nil The add-on pool when the scan began, in MB
+---@field ownMB number What the scan's own steps grew the Lua heap by, in MB
+---@field stepHeap number|nil The Lua heap when the step under way began
+
+---@class ErrorCatcherSavedVars
+---@field watchNames string[] The untrusted names of the last scan, followed on the next UI load
+---@field scanHooks string[]|nil The hooks of the last scan ("AddOn: ZO_PreHook X"); nil until a scan has run on this version
+---@field scanNew string[]|nil The names the last scan found that the one before had not: the next UI load says when they were wrapped
+---@field lineDigests table<string, string> Digest of a listing as last written, by its key: it is written again when it differs
+---@field run ErrorCatcherRun|nil The run of the game this UI load is in
+---@field versions table<string, number>|nil The AddOnVersion of every installed add-on on the UI load before, by add-on name
+---@field session ErrorCatcherSessionRecord|nil The record of the UI load that last saved
+---@field loadCount number|nil UI loads on record
+---@field enabled ErrorCatcherEnabledRecord|nil The add-ons enabled on the UI load before
+---@field loadOrder ErrorCatcherLoadOrder|nil The load order of the UI load before
+---@field crashes ErrorCatcherCrash[]|nil The last crashes on record, oldest first
+---@field crashCount number|nil Crashes counted, kept or not
+---@field forced table[]|nil The last UI reloads nobody asked for (WhoUtils.ForcedEntry), oldest first
+---@field forcedCount number|nil Forced UI reloads counted, kept or not
+---@field detail boolean|nil true when "/ec detail on" asked for the lines of detail
+---@field who boolean|nil false when "/ec who off" left the add-ons' callbacks alone
+---@field collect boolean|nil false when "/ec collect off" stopped the collection at the game's low memory warning
+---@field prioritySave boolean|nil false when "/ec save off" stopped the priority saves
+---@field prioritySaveTrying boolean|nil Set while the priority save call is made; left set by a call that never returned
+
+---@class ErrorCatcherMoment
+---@field wall number Wall clock, seconds
+---@field gameClock number Seconds since the game started
+
+---@class ErrorCatcherArrival What a UI load finds of the one before
+---@field continues boolean It goes on in the same run of the game
+---@field unclear boolean|nil The clocks cannot say whether the game was started again in between
+---@field ended string|nil How the UI load before ended, in a few words
+---@field forced boolean|nil It ended by a UI reload in the same run of the game that no logout and no reload call from Lua came before
+---@field high number|nil The highest pool reading of the UI load before, MB
+
+---@class ErrorCatcherRunLoad One UI load's memory as it began
+---@field load number Its number on record
+---@field pool number The add-on pool at this add-on's load event, MB
+---@field file number|nil The pool when this add-on's files ran
+---@field heap number|nil The Lua heap at this add-on's load event
+---@field enabled number|nil Add-ons enabled (kept for the run's first)
+
+---@class ErrorCatcherRunRise The UI load where the pool first stood above the run's first
+---@field load number
+---@field by number MB above the run's first
+---@field ended string|nil How the UI load before it ended
+---@field high number|nil The highest pool reading of the UI load before it
+
+---@class ErrorCatcherRun One run of the game, from its start to its next
+---@field count number UI loads in it so far
+---@field first ErrorCatcherRunLoad Its first UI load: what the later ones are compared with
+---@field partial boolean|nil The run was under way when the record began: first is the first on record
+---@field rise ErrorCatcherRunRise|nil Set while the pool at a UI load's start stands above the run's first
+
+---@class ErrorCatcherSessionRecord One UI load as it stood at its last save
+---@field loadNumber number
+---@field version string
+---@field character string
+---@field zone string
+---@field loadWall number Wall clock at this add-on's load event
+---@field wall number Wall clock at the last change
+---@field gameClock number
+---@field age number Seconds since the UI load began
+---@field used number|nil Add-on pool, MB
+---@field capacity number|nil
+---@field high number|nil Highest pool reading
+---@field highAge number|nil Seconds into the UI load it was read
+---@field heap number|nil Lua heap, MB
+---@field pinsActive number|nil
+---@field pinsBuilt number|nil
+---@field activatedWall number|nil When the world or a zone was last entered
+---@field deactivatedWall number|nil When a zone was last left
+---@field logoutWall number|nil When a logout was asked for
+---@field logoutQuit boolean|nil
+---@field reloadWall number|nil When ReloadUI was called
+---@field savesStarted number Save data writes begun
+---@field savesCompleted number
+---@field heapHigh number|nil Highest Lua heap reading
+---@field asks number|nil Priority save requests made
+---@field askWall number|nil When the last was made
+---@field writeWall number|nil When the last save data write began
+---@field savesAfterAsk number|nil Save data writes that began soon after a request
+---@field trail string[]|nil The last things done, oldest first ("1249 s scene gamepad_store")
+---@field controls number|nil The UI's controls at the last count
+---@field controlsFirst number|nil And at the first count of the UI load
+---@field frameBudget number|nil What the game allows the add-ons of one frame, ms
+---@field frameHigh number|nil The add-ons' longest frame, ms
+---@field frameHighAge number|nil Seconds into the UI load it came
+---@field frameSum number|nil The add-ons' time over the frames counted, ms (as of the last zone left, long frame or notice)
+---@field frameCount number|nil Frames counted
+---@field frameSlow number|nil Of those, the ones in which the add-ons took FrameUtils.SLOW_MS or more
+---@field frameLimit number|nil Times the game said the add-ons' time in a frame ran out
+---@field frameKeptAge number|nil Seconds into the UI load the sums were last taken
+---@field frameLoad number|nil The frame this add-on's load event came in, ms
+---@field long ErrorCatcherLongFrames|nil The long frames, by their whole time
+---@field disk ErrorCatcherDiskTally|nil The writes of the saved variables seen
+---@field places table<string, ErrorCatcherLedgerPlace>|nil What the pool did by scene: the ledger's own entries
+---@field who table<string, ErrorCatcherWhoSlot>|nil What the callbacks of each add-on took while the login lasted: WhoActions' own table
+---@field whoBase number|nil The pool at this add-on's load event, which those shares are counted from, MB
+---@field warn ErrorCatcherWarn|nil What the game's last low memory warning found
+---@field eased { age: number, from: number, to: number }[]|nil The collections run while the login lasted: the pool before and after
+
+---@class ErrorCatcherWhoSlot What the callbacks of one add-on took while a login lasted; saved with the record, so its keys are short
+---@field n number Calls counted
+---@field up number The pool's rises over them, summed, MB
+---@field net number The pool's change over them, MB
+---@field heap number The Lua heap's change over them, MB
+---@field ms number The add-ons' time they took
+---@field big number The largest rise over one call, MB
+---@field at number|string|nil Where that call came: an event's code, or an update's name
+
+---@class ErrorCatcherWarn What the game's low memory warning found; saved with the record
+---@field mb number The megabytes the warning named
+---@field age number Seconds into the UI load
+---@field read number|nil The pool as this add-on read it then
+---@field during string|nil The add-on whose callback was running
+---@field last string|nil The add-on whose callback ran last before it
+---@field after number|nil The pool after the collection run at once
+
+---@class ErrorCatcherWhoFiles What the files of the add-ons loaded after this one took, read at each new global
+---@field watching boolean
+---@field began boolean|nil The watch was put on
+---@field newindex function|nil This add-on's function on that metatable
+---@field over boolean|nil The first load event of any add-on came: the files have run
+---@field endPool number|nil The pool then, MB
+---@field tail number|nil The pool's rise from there to this add-on's own load event, MB
+---@field ended string|nil Why it ended before the first load event of any add-on
+---@field done boolean Every file has run and the shares are summed
+---@field meta table|nil The metatable put on the globals while the files run
+---@field last number|nil The pool after the step before, MB
+---@field prefix number|nil The first bytes of the last new global's name
+---@field current string|nil The add-on whose file last defined a global
+---@field count number New globals seen
+---@field traces number Stack lookups made
+---@field since number New globals since the last lookup
+---@field early number Rises before any add-on was seen, MB
+---@field by table<string, number> The pool's rise by add-on, MB
+---@field steps { key: string, mb: number, by: string }[] The largest single rises, with the global each was read at
+---@field total number|nil
+---@field note string|nil Why the files are not followed, or where the watch ended
+
+---@class ErrorCatcherWhoCalls The callbacks add-ons register while a login lasts
+---@field installed boolean The event manager's registering functions were replaced
+---@field watching boolean A callback registered now is put inside a reading one
+---@field measuring boolean The reading callbacks read
+---@field written boolean The login's line was written
+---@field active string|nil The add-on whose callback is running
+---@field last string|nil The add-on whose callback ran last
+---@field slots table<string, ErrorCatcherWhoSlot> The shares by add-on: the record's own table
+---@field names table<string, string|boolean> The add-on a name was registered by; false for none
+---@field methods table|nil The table the event manager's functions are looked up in
+---@field originals table<string, function>
+---@field replaced table<string, function>
+---@field lookups number Stack lookups made
+---@field missed number Callbacks registered past the lookups this add-on makes
+---@field basePool number|nil The pool at this add-on's load event
+---@field endPool number|nil The pool when the login ended
+---@field note string|nil Why callbacks are not followed
+
+---@class ErrorCatcherWho
+---@field files ErrorCatcherWhoFiles
+---@field calls ErrorCatcherWhoCalls
+---@field collects number Collections run at the game's warnings this UI load
+---@field eases number Collections run while the login lasted, for the pool's rise
+---@field easeFloor number|nil The pool the next of those is measured from; nil outside a login
+
+---@class ErrorCatcherCrash One crash, as the record of the UI load it ended told of it
+---@field number number Its place in the count
+---@field wall number The record's last save
+---@field character string
+---@field kind string Where that save was made: "loading" | "zone" | "before" | "reload"
+---@field where string The same in words
+---@field age number Seconds into its UI load
+---@field long string|nil The last run of long frames its record kept, in words
+---@field window number Seconds between that save and the game starting again
+---@field used number|nil Add-on pool, MB
+---@field heap number|nil Lua heap, MB
+---@field load number|nil The UI load's number
+---@field trail string[] The end of the record's trail
+
+---@class ErrorCatcherStoreVisit One visit to a merchant
+---@field kind string "store" | "fence"
+---@field name string Who the merchant is
+---@field openedAt number The game's clock
+---@field calls ErrorCatcherStoreCall[]
+---@field traced number Calls whose caller was read off the stack
+---@field sells number Sell receipts
+---@field buys number Buy receipts
+---@field pool number|nil Add-on pool at the opening, MB
+---@field heap number|nil
+---@field written boolean Its lines are written (visits per UI load are capped)
+
+---@class ErrorCatcherStore
+---@field visit ErrorCatcherStoreVisit|nil The visit under way
+---@field visits number Visits this UI load
+
+---@class ErrorCatcherControlCount A count of the UI's controls that was written
+---@field total number
+---@field age number Seconds since the UI load began
+---@field counts table<string, number> Controls by top-level window
+
+---@class ErrorCatcherControls The count of the UI's controls, under way or not
+---@field running boolean
+---@field force boolean Asked for by hand: written whatever it says
+---@field frames number Frames the count under way has taken
+---@field total number
+---@field written ErrorCatcherControlCount|nil The last count written
+---@field root any GuiRoot, while a count runs
+---@field topCount number|nil Top-level windows
+---@field next number|nil The next top-level window to count
+---@field stack any[]|nil Controls still to count under the window under way
+---@field counts table<string, number>|nil
+---@field window string|nil The top-level window under way
+---@field windowCount number|nil
+
+---@class ErrorCatcherEnabledRecord
+---@field character string
+---@field names string[]
+
+---@class ErrorCatcherMemorySample One reading of the game
+---@field used number Add-on pool, MB
+---@field capacity number|nil
+---@field heap number|nil Lua heap, MB
+---@field pinsActive number|nil Map pins shown
+---@field pinsBuilt number|nil Map pin controls built since the UI loaded
+---@field wall number
+---@field gameClock number
+---@field age number Seconds since the UI load began
+---@field zone string
+---@field scene string
+---@field rangeLow number Lowest pool reading of the last minute
+---@field rangeHigh number
+
+---@class ErrorCatcherMemoryRing The pool readings of the last minute
+---@field values number[]
+---@field next number
+
+---@class ErrorCatcherMemoryMark What the last memory line written said
+---@field high number The high growth is counted from
+---@field used number|nil
+---@field age number
+---@field pinsBuilt number
+
+---@class ErrorCatcherLoadCost What memory gained at one add-on's load event
+---@field name string
+---@field delta number MB, of the Lua heap when it can be read, else of the pool
+---@field heap number|nil
+---@field pool number
+
+---@class ErrorCatcherDiskUse
+---@field name string
+---@field megabytes number
+
+---@class ErrorCatcherMemory
+---@field startClock number The game's clock when this UI load began
+---@field atFileScope number|nil The pool before this add-on, MB
+---@field heapAtFileScope number|nil The Lua heap before this add-on, MB
+---@field loadPool number|nil The pool at the last load event
+---@field loadHeap number|nil The Lua heap at the last load event
+---@field byHeap boolean The per add-on figure is the Lua heap's
+---@field byAddon ErrorCatcherLoadCost[]
+---@field worldSeen boolean
+---@field sample ErrorCatcherMemorySample
+---@field ring ErrorCatcherMemoryRing
+---@field rangeFull boolean
+---@field mark ErrorCatcherMemoryMark
+---@field lines number Memory lines written this UI load
+---@field noticed table<number, boolean> Low memory warnings already written, by their figure
+
+---@class ErrorCatcherFrameStats The add-ons' time over the frames of a UI load
+---@field count number Frames counted
+---@field sum number Their add-on time, ms
+---@field high number The longest, ms
+---@field highAge number Seconds into the UI load it came
+---@field slow number Frames of FrameUtils.SLOW_MS or more
+
+---@class ErrorCatcherLongRun Long frames that followed each other closely; saved with the record, so its keys are short
+---@field a number Seconds into the UI load it began
+---@field n number Long frames in it
+---@field hi number The longest of them, its whole time in ms
+---@field hiAdd number|nil The add-ons' time in that frame, ms; nil where the game gives none
+---@field sum number The whole time of its long frames together, ms
+---@field add number|nil The add-ons' time in them together, ms
+---@field d number From the start of its first long frame to the end of its last, ms
+---@field scene string The scene up as it began
+
+---@class ErrorCatcherLongFrames What the record keeps of a UI load's long frames (StallUtils)
+---@field n100 number Frames of play of StallUtils.LONG_MS or more
+---@field n250 number Of those, the ones of StallUtils.LONGER_MS or more
+---@field n1000 number And of a second or more
+---@field hi number|nil The longest, ms
+---@field hiAge number|nil Seconds into the UI load it came
+---@field hiAdd number|nil The add-ons' time in it, ms
+---@field hiScene string|nil The scene up when its run began
+---@field loadHi number|nil The longest frame while loading or arriving, ms
+---@field loadHiAge number|nil
+---@field runs ErrorCatcherLongRun[] The last runs kept, oldest first
+
+---@class ErrorCatcherStallState
+---@field readClock function|nil The game's clock in ms
+---@field readLast function|nil The game's reading of the add-ons' time in the frame before; nil when it gives none
+---@field lastMs number|nil The clock at the frame before
+---@field playFromMs number|nil The clock from which frames are frames of play; nil while loading
+---@field run ErrorCatcherLongRun|nil The run under way
+---@field runStartMs number|nil The clock at the start of its first long frame
+---@field runEndMs number|nil And at the end of its last
+---@field kept boolean The run under way is in the record
+---@field noted boolean And on the trail
+---@field before string|nil The trail's last entry as the run began
+---@field lines number Lines written for runs this UI load
+
+---@class ErrorCatcherDiskTally The writes of the saved variables seen in a UI load; saved with the record
+---@field n number Writes seen
+---@field loading number Of them, at a loading screen
+---@field scene number Within DiskUtils.SCENE_SECONDS of a scene being shown
+---@field play number At neither
+---@field ask number Within DiskUtils.ASK_SECONDS of a priority save request, whichever of the three
+---@field lastAge number|nil Seconds into the UI load the last was seen
+---@field still boolean|nil The figure on disk is not read live: nothing can be seen
+
+---@class ErrorCatcherDiskState
+---@field last number|nil The last reading of the room the saved variables take on disk, MB
+---@field live boolean The figure has moved at least once
+---@field seen number Writes seen this UI load
+---@field quiet number Loading screens the figure stood still across, while it never moved
+---@field loading boolean A loading screen, or the seconds after an arrival
+---@field left boolean A zone was left since the last arrival was settled
+---@field arrivedClock number|nil The game's clock at the last arrival
+---@field lines number Lines written this UI load
+
+---@class ErrorCatcherLoadTime What the frame under way gained at one add-on's load event
+---@field name string
+---@field ms number
+
+---@class ErrorCatcherFrameState
+---@field budget number|nil What the game allows the add-ons of one frame, ms; nil where it allows any
+---@field atFileScope number|nil The time used of the frame under way when this add-on's files ran, ms
+---@field atLoad number|nil And at its load event
+---@field lastLoad number|nil And at the last load event seen
+---@field readLast function|nil The game's reading of the frame before; nil when it gives none
+---@field readPool function|nil The game's reading of the add-on pool, asked every frame while the arrival lasts
+---@field lineFloor number A frame below this is no line, ms
+---@field loadFrameRead boolean The first reading was taken
+---@field loadFrame number|nil The frame this add-on's load event came in, ms: the first reading, kept apart from the frames of play
+---@field loadFrameOwed boolean The line for the load was written before that reading came, which then gets a line of its own
+---@field byAddon ErrorCatcherLoadTime[]
+---@field stats ErrorCatcherFrameStats
+---@field lines number Frame lines written this UI load
+---@field written number The longest frame a line was written for, ms
+---@field limit number Times the game said the add-ons' time ran out
+---@field loadWritten boolean
+---@field arrivalWritten boolean
+
+---@class ErrorCatcherLedgerPlace What the pool did while one scene was up; saved with the record, so its keys are short
+---@field mb number The add-on pool's change, MB
+---@field heap number The Lua heap's change over the same, MB
+---@field s number Seconds
+---@field n number Visits
+---@field by string|nil The add-ons that showed it from add-on code, as first seen
+
+---@class ErrorCatcherLedgerMark What the last line for a stretch said
+---@field pool number|nil nil until the first arrival of the UI load is over
+---@field heap number|nil
+---@field clock number The game's clock
+---@field hooks number Hook calls by add-ons counted by then
+---@field dialogs number
+---@field errors number
+---@field pins number Map pin controls built by then
+
+---@class ErrorCatcherLedger Where the add-on pool changed, by scene
+---@field started boolean The game gives a pool figure and the stretches are followed
+---@field place string|nil The scene of the stretch under way; nil between one leaving and the next showing
+---@field lastPlace string|nil The scene a visit was last counted for
+---@field spanPool number|nil The pool when the stretch under way began
+---@field spanHeap number|nil
+---@field spanClock number|nil
+---@field arriving boolean Between leaving a zone and the end of the arrival in the next
+---@field activatedClock number|nil The game's clock when the world was entered, while arriving
+---@field places table<string, ErrorCatcherLedgerPlace> This UI load; the record holds the same table
+---@field window table<string, ErrorCatcherLedgerPlace> Since the last line for a stretch
+---@field counts number[] How often each counted event came since that line
+---@field labels string[] The words of each counted event, by the same index
+---@field mark ErrorCatcherLedgerMark
+---@field lines number Lines for a stretch written this UI load
+---@field listings number Listings of every scene written
+---@field listedPool number|nil The pool at the last listing
+---@field shownBy table<string, string> The add-ons that showed a scene from add-on code, by scene
+
+---@class ErrorCatcherSession
+---@field record ErrorCatcherSessionRecord|nil This UI load's record, the table the saved variables hold
+---@field arrival ErrorCatcherArrival|nil What this UI load found of the one before
+---@field lastNote string|nil The words last put on the trail
+---@field saveAskedAt number|nil The game's clock at the last priority save request
+---@field saveCallFailed boolean
+---@field saveStartedAt number|nil The game's clock when a save data write began that has not completed
+---@field slowSaves number
+---@field saveErrors number
+---@field forceDisabled string The force-disabled add-ons last written, joined
+---@field installLines number Lines written for the game's add-on installer
+
+---@class ErrorCatcherWrapGroup Functions first seen untrusted at one moment of the load
+---@field title string
+---@field names string[]
+
+---@class ErrorCatcherLoad
+---@field after string[] Add-ons whose load event came after this one's, in order
+---@field previous string|nil The add-on loaded last
+---@field enabled string[]|nil Add-ons the game has enabled; nil when it gave no list
+---@field pending string[] Followed names still trusted at the last check
+---@field watched table<string, boolean> Every name followed on this UI load
+---@field following boolean The last scan left names to follow
+---@field groups ErrorCatcherWrapGroup[]
+---@field listNumber table<string, number> An enabled add-on's number in the game's add-on list
+---@field early table<string, boolean> Whether an add-on loaded after this one last time had its global at this add-on's own load event
+---@field previousOrder ErrorCatcherLoadOrder|nil The load order of the UI load before
+
+---@class ErrorCatcherLoadOrder Where this add-on stood in one UI load
+---@field character string
+---@field position number Its load event was the position-th
+---@field total number Add-ons enabled
+---@field after string[] Add-ons loaded after it, in order
+
+---@class ErrorCatcherDialogShow The last dialog asked for
+---@field name string
+---@field summary string Who was on the stack and which hooks it went through
+
+---@class ErrorCatcherCounters
+---@field errors number
+---@field dialogs number
+---@field hooks number
+---@field untrustedButtons number
+
+---@class ErrorCatcherState
+---@field savedVars ErrorCatcherSavedVars
+---@field trustApi boolean IsTrustedFunction can be called
+---@field following string[] The two lines that say what is followed, held until the saved variables say whether they changed
+---@field checkedCallbacks table<function, boolean> Button callbacks already judged (weak keys)
+---@field poolConfirmed boolean A dialog button was seen trusted this UI load
+---@field loggedKeys table<string, boolean> Lines written once this UI load
+---@field loggedCount number
+---@field hooks ErrorCatcherHookRecord[] Hook calls seen before the summary
+---@field hooksSummarized boolean
+---@field tableNames table<table, string> Global name of a game table (weak keys)
+---@field scan ErrorCatcherScan
+---@field load ErrorCatcherLoad
+---@field memory ErrorCatcherMemory
+---@field frame ErrorCatcherFrameState
+---@field stall ErrorCatcherStallState
+---@field disk ErrorCatcherDiskState
+---@field ledger ErrorCatcherLedger
+---@field session ErrorCatcherSession
+---@field who ErrorCatcherWho
+---@field quietKeys number|nil Keys of detail lines kept as seen while the detail is off
+---@field controls ErrorCatcherControls
+---@field store ErrorCatcherStore
+---@field wrappedBeforeLoad table<string, boolean> Followed game functions that read untrusted before this add-on hooked them
+---@field hookersByFn table<string, string[]> Add-ons seen hooking a function, by the function's bare name
+---@field lastDialogShow ErrorCatcherDialogShow|nil
+---@field counters ErrorCatcherCounters

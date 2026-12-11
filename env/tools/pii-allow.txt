@@ -1,0 +1,5 @@
+# Values pii_scan.py would report that are public or invented, one per line; the text after " # " says why.
+192.168.1.50 # the one example LAN address the docs and tests use
+@somebody # an invented account name in error-catcher's test
+6bd5f4ac- # LibConsoleLogger's listing id (## DevId, ## ProdId): public
+e5653713- # Error Catcher's listing id: public

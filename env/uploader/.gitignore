@@ -1,0 +1,10 @@
+# Binaries (download separately: SOURCES.md)
+ESOAddOnUploaderCli.exe
+ESOAddOnUploader/
+
+# Session credentials (SECRETS.md)
+session.json
+credentials.json
+
+# Wine CLI downloads
+*.zip

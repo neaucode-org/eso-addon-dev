@@ -1,0 +1,17 @@
+## Title: FooBar
+## Author: YourAuthorName
+## Version: 0.0.6
+## APIVersion: 101051 101052
+## Description: FooBar addon description.
+## SavedVariables: FooBarSavedVars
+## DependsOn: LibConsoleLogger
+## DevId: 00000000-0000-0000-0000-000000000000
+
+## This Add-on is not created by, affiliated with or sponsored by ZeniMax Media Inc. or its affiliates. The Elder Scrolls® and related logos are registered trademarks or trademarks of ZeniMax Media Inc. in the United States and/or other countries. All rights reserved.
+
+FooBar.lua
+FooBarTypes.lua
+FooBarState.lua
+SlashCommandUtils.lua
+SlashCommandActions.lua
+Main.lua

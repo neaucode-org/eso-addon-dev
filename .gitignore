@@ -1,0 +1,33 @@
+# OS noise
+.DS_Store
+
+# Build output kept on disk, not tracked
+*.zip
+
+# Secrets (SECRETS.md)
+.env
+env/.env
+session.json
+credentials.json
+
+# Console logs carry other players' account names
+logs/
+*.log
+
+# Downloads (SOURCES.md)
+env/types/eso-api/
+env/reference/console-addons/*/
+projects/leak-audit/orig/
+projects/leak-audit/manifest.json
+
+# The game's saved variables carry account and character names
+SavedVariables/
+
+# Add-ons you work on: each folder under projects/ is its own repository, not tracked here (projects/README.md).
+# The four below are the development tools that are part of this repository.
+/projects/*
+!/projects/README.md
+!/projects/foobar-addon/
+!/projects/console-logger/
+!/projects/error-catcher/
+!/projects/leak-audit/

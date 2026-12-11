@@ -1,0 +1,9 @@
+{
+  "wanted": [
+    ["search words", null, "Part of the title"],
+    ["search words", "part of the author", null]
+  ],
+  "direct": {
+    "00000000-0000-0000-0000-000000000000": "Label for an add-on named by its listing uuid"
+  }
+}
