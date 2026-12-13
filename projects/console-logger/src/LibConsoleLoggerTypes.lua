@@ -44,6 +44,7 @@
 ---@field errorsScope string
 ---@field Errors table|nil
 ---@field LogDialog table|nil
+---@field ScreenLog table|nil
 
 LibConsoleLogger = LibConsoleLogger or {}
 LibConsoleLogger.name = "LibConsoleLogger"

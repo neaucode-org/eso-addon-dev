@@ -12,6 +12,9 @@ local S = {
     shown = nil,   -- the text last set on the log dialog
     later = {},    -- callbacks queued with zo_callLater this load, by id
     laterId = 0,
+    screen = nil,  -- the screen log's control this load: hidden, anchor, header, lines (each { text, r, g, b })
+    updates = {},  -- functions registered with RegisterForUpdate this load, by name: { fn, ms }
+    clockMs = 1000, -- the game's clock
 }
 
 local function serialize(v)
@@ -52,12 +55,18 @@ function S.uiLoad()
     EVENT_MANAGER = {
         RegisterForEvent = function(_, _, event, fn) S.handlers[event] = fn end,
         UnregisterForEvent = function(_, _, event) S.handlers[event] = nil end,
+        RegisterForUpdate = function(_, name, ms, fn) S.updates[name] = { fn = fn, ms = ms } end,
+        UnregisterForUpdate = function(_, name) S.updates[name] = nil end,
     }
+    S.updates = {}
+    TOPLEFT, TOPRIGHT, BOTTOMLEFT, BOTTOMRIGHT = 3, 9, 6, 12
+    GuiRoot = {}
     ZO_SavedVars = { NewAccountWide = function(_, _, _, _, defaults)
         for k, v in pairs(defaults) do if store[k] == nil then store[k] = v end end
         return setmetatable({}, { __index = store, __newindex = function(_, k, v) store[k] = v end })
     end }
-    GetGameTimeMilliseconds = function() return 1000 end
+    S.clockMs = 1000
+    GetGameTimeMilliseconds = function() return S.clockMs end
     GetTimeStamp = function() return 1794700000 end
     S.later, S.laterId = {}, 0
     zo_callLater = function(fn, ms)
@@ -90,6 +99,28 @@ function S.uiLoad()
     control.IsHidden = function() return false end
     control.SetScrollIndicatorEnabled = function() end
     LibConsoleLoggerLogDialog_OnInitialized(control)
+    -- the screen log's control: hidden as its XML has it, a header label and the game's text buffer of lines.
+    -- A userdata, as every control the engine hands out is: a guard that asks for a table fails here too.
+    local function Control(methods)
+        local proxy = newproxy(true)
+        getmetatable(proxy).__index = methods
+        return proxy
+    end
+    local screen = { hidden = true, anchor = nil, header = nil, lines = {}, fade = nil, buffer = nil }
+    S.screen = screen
+    local headerLabel = Control({ SetText = function(_, text) screen.header = text end })
+    local buffer = Control({
+        AddMessage = function(_, text, r, g, b) screen.lines[#screen.lines + 1] = { text = text, r = r, g = g, b = b } end,
+        Clear = function() screen.lines = {} end,
+        SetLineFade = function(_, begin, duration) screen.fade = { begin, duration } end,
+    })
+    screen.buffer = buffer
+    LibConsoleLoggerScreenLog_OnInitialized(Control({
+        GetNamedChild = function(_, name) return name == "Header" and headerLabel or name == "Lines" and buffer or nil end,
+        SetHidden = function(_, hidden) screen.hidden = hidden end,
+        ClearAnchors = function() screen.anchor = nil end,
+        SetAnchor = function(_, point, to, relative, x, y) screen.anchor = { point, to, relative, x, y } end,
+    }))
     S.handlers[EVENT_ADD_ON_LOADED](EVENT_ADD_ON_LOADED, "LibConsoleLogger")
     return LibConsoleLogger, LibConsoleLogger.WebExport, function() S.disk = serialize(store) end
 end

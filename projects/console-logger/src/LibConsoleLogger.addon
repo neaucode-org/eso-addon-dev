@@ -19,5 +19,7 @@ LibConsoleLoggerActions.lua
 LibConsoleLoggerErrors.lua
 LibConsoleLoggerLogDialog.lua
 LibConsoleLoggerLogDialog.xml
+LibConsoleLoggerScreenLog.lua
+LibConsoleLoggerScreenLog.xml
 LibConsoleLoggerSettings.lua
 Main.lua

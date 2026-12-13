@@ -82,6 +82,18 @@ While logging is enabled the library listens to `EVENT_LUA_ERROR` and buffers ev
 
 An addon has no need to register `EVENT_LUA_ERROR` for logging once it depends on this library.
 
+## The log on screen
+
+A crash of the game takes the lines since its last save with it: the buffer lives in the saved variables, and a game that goes down writes none. A recording of the game keeps what the screen showed up to its last frame. The settings row **Show log on screen** (Off, or one of the four corners; saved) draws the newest lines in that corner as they are logged, over the world and every menu, so the last frame of a recorded crash holds the last thing any add-on logged.
+
+- **A line** is drawn in the call that logs it, with the game's clock in front (`1285.3 [MyAddon] the trader opened`), cut to about two rows. The lines already buffered when it is switched on, or when the UI loads with it on, are drawn first, grey and without a clock.
+- **The header** above the lines is written four times a second: wall clock, the game's clock, the scene on show and the add-ons' memory. Where it stands still in a recording is the frame the game stopped at. It says `LOGGING IS OFF` while logging is disabled, since nothing new is drawn then.
+- **The scope** selected filters it as it filters chat and the log dialog.
+- **A draw that throws** ends nobody's call: the line is buffered as ever, the log on screen switches itself off until the next UI load, and one line in the buffer says why (`the log on screen is switched off until the next UI load: ...`).
+- Off, it costs one lookup a line. The lines are the game's own text buffer control, the one its chat windows are made of (`LibConsoleLoggerScreenLog.xml`).
+
+From code: `LibConsoleLogger.ScreenLog.Get()` returns the place (`""` for off, `topleft`, `topright`, `bottomleft`, `bottomright`) and `ScreenLog.Set(place)` chooses it.
+
 ## API reference
 
 | Method | Behavior | Returns |
@@ -184,7 +196,7 @@ Then set the export URL in-game (settings page → "Export URL" → Set, or `Lib
 From this folder, one at a time, each file printing its pass line last (`test/eso_stub.lua` stands in for the game; `deflate.lua`, `packed.lua` and the export tests also call `python3`):
 
 ```bash
-for t in buffer deflate errors packed persist reexport scope settings; do luajit test/$t.lua | tail -1; done
+for t in buffer deflate errors packed persist reexport scope screenlog settings; do luajit test/$t.lua | tail -1; done
 luajit test/wire.lua /tmp/wire.txt    # writes one export's URLs for a real receiver; prints their count
 ```
 

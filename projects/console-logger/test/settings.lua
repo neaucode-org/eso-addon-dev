@@ -76,8 +76,10 @@ exportRow.clickHandler()
 check(#S.opened == 1 and S.opened[1]:find("^http://192%.168%.1%.50:7878/?%?") ~= nil,
     "pressing it once opens the first chunk of an export (" .. #S.opened .. " opened)")
 
--- 4. nothing the page had is gone: every control of 0.8.0 but the renamed "Export" submenu is still there, once
+-- 4. nothing the page had is gone: every control of 0.8.0 but the renamed "Export" submenu is still there, once,
+-- and the one row added since: where the log shows on the screen (0.9.0)
 local wanted = {
+    "DROPDOWN Show log on screen",
     "SECTION Past exports", "SECTION For addon developers",
     "CHECKBOX Enable logging", "CHECKBOX Log to chat", "SLIDER Buffer size", "BUTTON Export URL", "LABEL How it works",
     "CHECKBOX Compress exports", "DROPDOWN Scope", "CHECKBOX Include errors", "BUTTON View logs",
