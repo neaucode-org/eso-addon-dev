@@ -51,5 +51,5 @@ skills/              the guides as agent skills
 env/                 shared tooling: uploader helper, type definitions (downloaded), references, tools
 examples/            empty: other authors' add-ons you put here to read, ignored by git (examples/README.md)
 projects/            your add-ons, one repository per folder, ignored by git (projects/README.md); foobar-addon (the
-                     boilerplate), console-logger, error-catcher and leak-audit are the development tools that live here
+                     boilerplate), console-logger and leak-audit are the development tools that live here
 ```

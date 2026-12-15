@@ -1,6 +1,6 @@
 # Memory on a console: keeping the add-on pool low, and finding a leak
 
-Measured on a PlayStation between 2026-11 and 2026-12 through exported logs (an add-on reading the pool at its own entry points, and Error Catcher's memory lines). "Offline" figures are LuaJIT on a Mac, JIT off.
+Measured on a PlayStation between 2026-11 and 2026-12 through exported logs (an add-on reading the pool at its own entry points, and a debugging add-on's memory lines). "Offline" figures are LuaJIT on a Mac, JIT off.
 
 ## The pool
 - **One pool of 100 MB holds every enabled add-on together.** The game warns at 70 MB (the error event carries `Low Add-On memory: 70 MB/100 MB`) and at **90**, not 100, switches every add-on off and reloads the UI, which a player reports as a crash (field, 2026-11 to 12: crash records whose pool stood near 90 MB, with the add-ons' time far from its limit, were followed by a load with every add-on switched off). Count headroom to 90.
@@ -57,7 +57,7 @@ Measured on a PlayStation between 2026-11 and 2026-12 through exported logs (an 
 - **Read the pair**: pool and heap up together during a job is garbage being made; pool up with the heap level or falling is the game's own memory or a hole being counted; pool down outside your code is the game's collector.
 - **Code by file**: read the pool as each file ends; the differences are each file's cost.
 - **Saved data by part**: walk the saved global itself (`_G[savedVariablesName]`). The table `ZO_SavedVars` returns is an interface whose own keys are its functions and defaults, so `pairs` over it walks none of the data.
-- **Controls are never destroyed** (ESOUIDocumentation.txt lists no function that destroys one) and lie outside the pool (Error Catcher counts them by window; field): count controls per top-level window over time; a window whose count grows is a leak the pool does not show. Pool controls with `ZO_ObjectPool` / `ZO_ControlPool`.
+- **Controls are never destroyed** (ESOUIDocumentation.txt lists no function that destroys one) and lie outside the pool (counted by window on a console; field): count controls per top-level window over time; a window whose count grows is a leak the pool does not show. Pool controls with `ZO_ObjectPool` / `ZO_ControlPool`.
 - **A leak probe offline**: a weak-keyed table of the objects, release them, `collectgarbage("collect")` twice, count survivors, under `luajit -joff` (offline, LuaJIT 2.1 here: with the JIT on, every object of such a probe read as leaked).
 - **The switch test settles it**: the suspect add-on off for the same stretch of play, the curves compared.
 

@@ -18,7 +18,5 @@ Evidence is the exported log. Chat output, screenshots and diffs against other a
 | a counter that starts again at 1 after a restart, `UI loaded` markers that stop hours short | the console rolled back to an earlier save (the corrupt-save prompt, or a crash) | [console/console-facts.md](console/console-facts.md), Saved variables |
 | an export that comes back `empty` | nothing is buffered under the selected Scope, most often because it is set to another add-on (LibConsoleLogger's failure reason `"empty"`) | [logs-from-console.md](logs-from-console.md) |
 
-## Error Catcher
-`projects/error-catcher` is a debugging add-on that writes into the same log: every untrusted button and dialog with the add-ons on the stack when it was built, who hooks which game function and when, the load order, the memory pool over time and at each crash, long frames, and the record of the last session when the game crashed. Its README has the table of its lines. A crash writes nothing, so its figures are those of the last save before it.
-
+## Suspects
 A suspect named by a log stays a suspect until it is switched off, the UI reloaded and the fault gone.

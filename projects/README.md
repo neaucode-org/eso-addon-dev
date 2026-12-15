@@ -8,5 +8,4 @@ Part of this repository:
 |---|---|
 | `foobar-addon/` | the boilerplate: copy it to start an add-on (docs/getting-started.md) |
 | `console-logger/` | LibConsoleLogger, the in-game log library, and the receiver that runs on your computer |
-| `error-catcher/` | records crashes, memory and untrusted calls into that log |
 | `leak-audit/` | downloads published add-ons and audits them for memory growth ([leak-audit/README.md](leak-audit/README.md)) |

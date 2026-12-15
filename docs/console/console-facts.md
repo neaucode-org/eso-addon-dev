@@ -21,7 +21,7 @@ What a console (gamepad UI) does differently from what PC add-on guides assume. 
 - **Engine control handles are `userdata`**, not tables; so is `WINDOW_MANAGER` (field: a `type(c) == "table"` guard rejected every control).
 
 ## Load order
-- **Every add-on's files run before the first `EVENT_ADD_ON_LOADED`** (field, Error Catcher's "files before events" check).
+- **Every add-on's files run before the first `EVENT_ADD_ON_LOADED`** (field: a debugging add-on read the pool as its files ran and again at its load event).
 - **The console loads add-ons in the order of the game's add-on list, each one's `DependsOn` and `OptionalDependsOn` pulled just ahead of it** (field, 2026-11-24, 59 add-ons: list numbers strictly ascending apart from the pulls). What sorts the list is unknown (not the listing uuid, the name, a hash of either, a date, the dependency count or the order of enabling).
 - **To load ahead of add-on X, be named in X's `OptionalDependsOn`**: an add-on with that name is pulled ahead of X (field, 2026-11-25: a placeholder add-on named after an optional dependency of the first add-on in the list loaded ahead of it). Check the name has no console listing first.
 - **The list is stable until an add-on is installed or removed**, then it reorders (field: one install plus one removal moved the last seven entries to the front).
