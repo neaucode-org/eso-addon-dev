@@ -14,7 +14,9 @@ Sources for this page: `env/uploader/upload.sh` and its README, the listing scri
 
 A listing is a Bethesda.net entry with a uuid. Its uuid is what the uploader needs. Before either way below: clone and fetch the references ([setup.md](setup.md)), put your login in `env/.env` ([SECRETS.md](../SECRETS.md)), and for the web API also the CLI (SOURCES.md) and `BNET_CLI_KEY` taken from it. Two ways to make one:
 1. **The web API** (no Windows needed): `python3 env/uploader/listing/create_api.py '<Title>' '<Category>' '<overview>' '<description>'` prints `created <uuid>`. It is the same call the graphical uploader makes (`POST https://api.bethesda.net/ugcmods/v2/content` with `product`, `title`, `overview`, `description`, `categories`, `hardware_platforms: [WINDOWS, PLAYSTATION5, XBOXSERIESX]`). Category names: Ability Bar, Bank & Inventory, Beta, Buffs & Debuffs, Cast Bars & Cooldowns, Character Progression, Chat, Combat, Crafting, Data, Guild Traders & Vendors, Housing, Info & Plug-In Bars, Libraries, Mail, Map & Compass, Miscellaneous, Plug-Ins & Patches, PvP, Roleplay, Social, Tooltip, Trials, UI Graphics, Unit Frames, Utility (read off the graphical uploader 1.0.2's create form).
-2. **The graphical uploader** (`ESOAddOnUploader.zip`, Windows; SOURCES.md): sign in, "Create new Add-On", fill Name and Categories (both required), Create. Its listing page's address ends in the uuid. It is also the only way found here to delete a listing.
+2. **The graphical uploader** (`ESOAddOnUploader.zip`, Windows; SOURCES.md): sign in, "Create new Add-On", fill Name and Categories (both required), Create. Its listing page's address ends in the uuid.
+
+A listing is taken off the public site, or deleted for good, through the web API as well: `ADDON_ID=<uuid> python3 env/uploader/listing/listing_api.py unpublish '<exact title>'` and `... delete '<exact title>'` (a delete unpublishes first and cannot be undone, so both refuse unless the title given equals the listing's; both calls answered 200 and the listing's public address then answered 404, 2026-12-14).
 
 Facts about listings, each seen in use here between 2025-12 and 2026-12:
 - A new listing is a private **draft**. A draft cannot be installed on a console. It becomes installable once it has a release and is **published** (`ADDON_ID=<uuid> python3 env/uploader/listing/listing_api.py publish` → `publish 200`).
@@ -28,7 +30,9 @@ Facts about listings, each seen in use here between 2025-12 and 2026-12:
 **Two listings per add-on.** The manifest names both; the uploader reads them (section 3):
 - `## DevId:` a listing you test on. A published listing is visible to every player, so the dev listing's title and description say it is a test build.
 - `## ProdId:` the public listing players install. `upload.sh --prod` targets it.
-One dev listing can serve several add-ons in turn: a plain upload replaces whatever release it holds, so check its newest `version_name` before uploading to a shared one.
+One dev listing can serve several add-ons in turn: a plain upload replaces whatever release it holds, so check its newest `version_name` before uploading to a shared one. An add-on you keep a test build of is better off with a dev listing of its own.
+
+Both listings ship the same add-on: the same folder name and the same saved variables. A console keeps an add-on's saved variables when its listing is uninstalled, unless the player deletes them as well, and the other listing reads them (field, 2026-12-16), so moving from the dev build to the public one needs no migration. Being one folder to the game, only one of the two is installed at a time.
 
 ## 3. The manifest
 

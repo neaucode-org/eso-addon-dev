@@ -14,7 +14,10 @@ Prerequisites: a listing and its uuid in the manifest ([getting-started.md](gett
 - **The folder name.** The zip's top folder is the manifest's file name, whatever the release is called: the game loads an add-on only from a folder named as its manifest.
 - **Tests stay home.** `*/test/*`, `.git*` and `.idea` are left out of the zip.
 - **A shared dev listing.** One dev listing can be used by several add-ons in turn; a plain upload replaces whatever it holds. Read its newest `version_name` from the public API first ([getting-started.md](getting-started.md), the curl line).
-- **Release notes**: by default the commit subjects that touched the add-on's folder since its previous `## Version:` change, scopes stripped, at most 40 lines; `--note "<text>"` replaces them.
+- **Release notes**: by default the commit subjects that touched the add-on's folder since its previous `## Version:` change, scopes stripped, at most 40 lines; `--note "<text>"` replaces them. After the manifest file itself is renamed, pass `--note`: the helper finds the previous version by the manifest's path, so its default notes begin at the rename and leave out everything before it.
+
+## Renaming an add-on
+The add-on's name is its manifest's file name, so a renamed manifest is a new add-on to the game: a new folder, and saved variables that start empty (they are kept by the add-on's name: [console/console-facts.md](console/console-facts.md), Saved variables; the empty start is to confirm on a console). Say so in the release note, and name any game setting the old add-on had changed and would have put back from its saved data. The listing keeps its uuid: a release that renamed the add-on installed as an update of the same listing (field, 2026-12-16).
 
 ## Listing images (preview, cover, screenshots)
 What the sources here show, read 2026-12-10; nothing below was tried against the site for this page.

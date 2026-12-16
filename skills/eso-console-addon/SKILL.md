@@ -27,6 +27,8 @@ Holds what a console (gamepad) Elder Scrolls Online add-on may do, where to look
 8. Engine controls and `WINDOW_MANAGER` are userdata: never guard them with `type(x) == "table"`.
 9. No saved string of 2,000 bytes or more; cut text into pieces under 1,900.
 10. Lua 5.1 only.
+11. Register on a game object (`RegisterCallback`) with no priority, and where a scene's state is all you need read `scene:GetState()` from an update instead: the listeners are one list every add-on shares, and a priority reorders all of it.
+12. To hide the UI and keep the game playable, set `GuiRoot:SetAlpha(0)`; `SetGuiHidden` blinds the reticle. Controls marked not to inherit alpha draw through it.
 
 Each rule's evidence: [docs/console/console-facts.md](../../docs/console/console-facts.md).
 
