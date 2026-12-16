@@ -26,4 +26,5 @@ What it does (read `upload.sh`): finds the `.addon` manifest in `--src-dir`; rea
 Scripts for the Bethesda.net web API, the same calls the graphical uploader makes (they need `BNET_USERNAME`, `BNET_PASSWORD` and `BNET_CLI_KEY`; SECRETS.md):
 - `create_api.py '<Title>' '<Category>' '<overview, at most ~150 characters>' ['<description>']` creates a draft listing and prints `created <uuid>`: that uuid is your `## DevId`.
 - `ADDON_ID=<uuid> listing_api.py get | update '<overview>' ['<description>'] | title '<Title>' | deps [<uuid> ...] | publish` reads or edits a listing. `update`, `title` and `deps` only stage a draft on a published listing; `publish` makes it live.
+- `ADDON_ID=<uuid> listing_api.py unpublish '<exact title>' | delete '<exact title>'` takes a published listing off the public site, or deletes the listing for good (unpublishing it first). Both refuse unless the title given equals the listing's own.
 - `find_cli_key.py <path to ESOAddOnUploaderCli.exe>` prints the CLI's `x-bnet-key`.

@@ -1,5 +1,5 @@
 """Edit an addon listing (overview / description) without the GUI.
-Usage: ADDON_ID=<uuid> (BNET_* in env/.env or exported) python3 listing_api.py get|update "<overview>" ["<description>"]|title "<Title>"|deps [<uuid>…]|publish
+Usage: ADDON_ID=<uuid> (BNET_* in env/.env or exported) python3 listing_api.py get|update "<overview>" ["<description>"]|title "<Title>"|deps [<uuid>…]|publish|unpublish "<exact title>"|delete "<exact title>"
 update = PUT /ugcmods/v2/content/<id> (stages a draft change); publish = PUT .../publish (pushes it live).
 overview: short blurb, ~150 char cap (400 Invalid Parameter Values beyond). description: long body, newlines OK."""
 import json, os, secrets, sys, urllib.request, urllib.error
@@ -25,9 +25,9 @@ def need(name):
 
 _load_env_file()
 
-MODES = ("get", "update", "title", "deps", "publish")
+MODES = ("get", "update", "title", "deps", "publish", "unpublish", "delete")
 if len(sys.argv) < 2 or sys.argv[1] not in MODES:
-    sys.exit('usage: ADDON_ID=<uuid> python3 listing_api.py get|update "<overview>" ["<description>"]|title "<Title>"|deps [<uuid>...]|publish')
+    sys.exit('usage: ADDON_ID=<uuid> python3 listing_api.py get|update "<overview>" ["<description>"]|title "<Title>"|deps [<uuid>...]|publish|unpublish "<exact title>"|delete "<exact title>"')
 KEY = need("BNET_CLI_KEY")  # SECRETS.md: env/.env, or exported
 ID = need("ADDON_ID")
 UA = "eso-addon-uploader-cli/1.4.0"
@@ -87,3 +87,17 @@ elif mode == "title":
 elif mode == "publish":
     s, d = req("PUT", base + "/publish", tok=tok)
     print("publish", s, str(d)[:400])
+elif mode in ("unpublish", "delete"):
+    # Both name the listing's exact title as a second argument: a delete cannot be undone, so the
+    # title read back from the listing has to equal the one the caller meant.
+    s, d = req("GET", base + "?product=ESO", tok=tok)
+    r = (d.get("platform") or {}).get("response") if isinstance(d, dict) else None
+    title = r.get("title") if isinstance(r, dict) else None
+    if len(sys.argv) < 3 or title != sys.argv[2]:
+        sys.exit(f"{mode} refused: the listing's title is {title!r}, the title given is {sys.argv[2:3]}")
+    if r.get("published"):
+        s, d = req("DELETE", base + "/publish", tok=tok)  # a published listing is unpublished first
+        print("unpublish", s, str(d)[:200])
+    if mode == "delete":
+        s, d = req("DELETE", base, tok=tok)
+        print("delete", s, str(d)[:200])
