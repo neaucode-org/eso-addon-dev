@@ -82,6 +82,20 @@ While logging is enabled the library listens to `EVENT_LUA_ERROR` and buffers ev
 
 An addon has no need to register `EVENT_LUA_ERROR` for logging once it depends on this library.
 
+## The add-ons installed
+
+A fault can come from an add-on that logs nothing, so once a UI load, at the first `EVENT_PLAYER_ACTIVATED` (every add-on has loaded by then), the library buffers the list of every add-on and library installed, as the game's add-on manager gives it (`GetAddOnManager()`, `GetNumAddOns`, `GetAddOnInfo`, `GetAddOnVersion`):
+
+```
+[LibConsoleLogger] --- add-ons: 60 installed, 30 libraries; states: enabled 57, disabled 1, dependencies_disabled 1, version_mismatch 1 (each: name vAddOnVersion, lib, off when switched off, its state when not enabled) ---
+[LibConsoleLogger] add-ons 1/4: AlphaGear v6410, ArkadiusTradeTools v2120, ..., Destinations v3020 off dependencies_disabled, ...
+[LibConsoleLogger] add-ons 2/4: LibAddonMenuSoundSlider v3 lib, LibChatMessage v108 lib, ...
+```
+
+- **Each add-on** is its name (its folder and manifest name), `v` and its `## AddOnVersion` (`v0` where the manifest has none; the game gives add-on code no `## Version` text), `lib` for a library, `off` where the user has switched it off, and the game's load state (`ADDON_STATE_...` in lower case without the prefix) where it is not `enabled`.
+- **Sorted by name, several to a line** (about 400 bytes of entries a line): some 60 add-ons take 5 lines and about 1.8 KB, so a reload does not push a session's own lines out of the buffer. Every line starts `[LibConsoleLogger] ` and then `--- add-ons:` or `add-ons n/m:`, and shows under every scope.
+- Written only while logging is enabled, once a UI load (a zone change writes nothing); nothing is kept once it is written.
+
 ## The log on screen
 
 A crash of the game takes the lines since its last save with it: the buffer lives in the saved variables, and a game that goes down writes none. A recording of the game keeps what the screen showed up to its last frame. The settings row **Show log on screen** (Off, or one of the four corners; saved) draws the newest lines in that corner as they are logged, over the world and every menu, so the last frame of a recorded crash holds the last thing any add-on logged.
@@ -196,7 +210,7 @@ Then set the export URL in-game (settings page → "Export URL" → Set, or `Lib
 From this folder, one at a time, each file printing its pass line last (`test/eso_stub.lua` stands in for the game; `deflate.lua`, `packed.lua` and the export tests also call `python3`):
 
 ```bash
-for t in buffer deflate errors packed persist reexport scope screenlog settings; do luajit test/$t.lua | tail -1; done
+for t in addons buffer deflate errors packed persist reexport scope screenlog settings; do luajit test/$t.lua | tail -1; done
 luajit test/wire.lua /tmp/wire.txt    # writes one export's URLs for a real receiver; prints their count
 ```
 

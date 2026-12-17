@@ -17,6 +17,7 @@ LibConsoleLoggerDeflate.lua
 LibConsoleLoggerWebExport.lua
 LibConsoleLoggerActions.lua
 LibConsoleLoggerErrors.lua
+LibConsoleLoggerAddOns.lua
 LibConsoleLoggerLogDialog.lua
 LibConsoleLoggerLogDialog.xml
 LibConsoleLoggerScreenLog.lua

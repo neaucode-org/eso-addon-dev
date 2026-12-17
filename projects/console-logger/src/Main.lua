@@ -51,6 +51,11 @@ local function OnAddonLoaded(_eventId, addonName)
         LibConsoleLogger.Errors.Register()
     end
 
+    -- The add-ons installed, written once every add-on has loaded (LibConsoleLoggerAddOns.lua).
+    if LibConsoleLogger.AddOns and LibConsoleLogger.AddOns.Register then
+        LibConsoleLogger.AddOns.Register()
+    end
+
     -- From here a line handed in is kept or dropped by the saved "enabled" switch, no longer dropped for
     -- coming early: an add-on that loads ahead of the library holds its lines until this is set.
     LibConsoleLogger.loaded = true
