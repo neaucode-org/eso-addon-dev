@@ -15,7 +15,7 @@ logs/
 *.log
 
 # Downloads (SOURCES.md)
-env/types/eso-api/
+env/types/eso-api*
 env/reference/console-addons/*/
 projects/leak-audit/orig/
 projects/leak-audit/manifest.json
