@@ -152,6 +152,7 @@ flowchart LR
 - Packing happens inside the call that starts the export and is bounded (the first 400 KB of text, 300 ms): past that, and for a line too long for a chunk or text that does not pack, the rest of the export goes out as it is. One export can therefore hold chunks of both kinds, packed ones first.
 - When the last chunk has gone the library runs one full garbage collection: an export's working text otherwise stays counted against the add-ons' memory (4 MB after a 32-chunk export, 2026-11-30). A packed export allocates about half of what the same text allocates sent as it is (2.4-2.8 MB against 4.9-6.2 MB under Lua 5.1, for the 146 and 191 KB exports).
 - **One chunk per browser open/close cycle**: the library opens the browser, waits for you to close it, then opens the next chunk. If the browser fails to open within 10 s it retries once, then cancels.
+- **The confirm trial (0.9.2)**: each chunk brings up the game's "Confirm Open URL" prompt, which the game builds in its internal UI, where add-ons do not run. Once a UI load the library writes which of the prompt's names the add-ons' UI holds (`confirm trial: ConfirmOpenURL ...`). Where `ConfirmOpenURL` is there, 1.5 s after a chunk is asked for and while no browser has opened, the game's own frame calls it with the chunk's URL (`docs/console/running-game-code-as-the-game.md`, technique 3, through `pcall`), and lines say it was called and when the browser opened after it.
 - Export progress ("chunk 2/5", "Export complete") appears as a status footer in the log dialog — it is deliberately kept out of the buffer so it never contaminates the exported data.
 - **Every chunk goes under one line naming its export and its place in it**: `[LibConsoleLogger] --- export 12 chunk 3/7 ---`. Text sent as it is carries the line; for a packed chunk the receiver writes it, from the `h` parameter. The library sees the browser open and close, never whether the receiver got the request, so the received log is where a missing chunk shows: a gap in the numbers.
 
@@ -210,7 +211,7 @@ Then set the export URL in-game (settings page → "Export URL" → Set, or `Lib
 From this folder, one at a time, each file printing its pass line last (`test/eso_stub.lua` stands in for the game; `deflate.lua`, `packed.lua` and the export tests also call `python3`):
 
 ```bash
-for t in addons buffer deflate errors packed persist reexport scope screenlog settings; do luajit test/$t.lua | tail -1; done
+for t in addons buffer confirm deflate errors packed persist reexport scope screenlog settings; do luajit test/$t.lua | tail -1; done
 luajit test/wire.lua /tmp/wire.txt    # writes one export's URLs for a real receiver; prints their count
 ```
 
